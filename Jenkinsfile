@@ -93,7 +93,7 @@ pipeline {
 
     stage('Kubernetes Deployment') {
       steps {
-        sh 'minikube status || minikube start --driver=docker'
+        sh 'minikube status || minikube start --driver=docker --cpus=2 --memory=4g'
         sh 'minikube addons enable metrics-server'
         sh 'scripts/deploy.sh'
         sh 'kubectl -n hms get deploy,svc,hpa,pvc,pods -o wide'
