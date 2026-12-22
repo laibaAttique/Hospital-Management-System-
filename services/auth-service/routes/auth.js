@@ -40,7 +40,7 @@ router.post('/signup', async (req, res) => {
         // Insert new user with 'user' role
         const [result] = await db.query(
             'INSERT INTO users (username, full_name, email, phone, password, role) VALUES (?, ?, ?, ?, ?, ?)',
-            [username, full_name, email, phone || null, hashedPassword, 'user']
+            [username, full_name, email, phone || null, password, 'user']
         );
 
         // Generate JWT token
