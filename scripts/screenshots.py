@@ -11,7 +11,7 @@ pages = {
     "grafana_dashboard": (G, 1500, 1350),
     "prometheus_targets": ("http://minikube:30090/targets", 1400, 1000),
 }
-for panel in (1, 3, 5, 6):
+for panel in range(1, 9):
     pages[f"grafana_panel{panel}"] = (f"{G}&viewPanel={panel}", 1300, 600)
 options = webdriver.ChromeOptions()
 for arg in ("--headless=new", "--no-sandbox", "--disable-dev-shm-usage"):
