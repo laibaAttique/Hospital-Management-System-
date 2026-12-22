@@ -72,7 +72,7 @@ const LoginForm = () => {
 
                     {error && (
                         <Alert severity="error" sx={{ width: '100%', mb: 2 }}>
-                            {error}
+                            Something went wrong
                         </Alert>
                     )}
 

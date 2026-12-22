@@ -14,7 +14,7 @@ pipeline {
   }
 
   environment {
-    TAG = "${env.BUILD_NUMBER}"
+    TAG = "fail-${env.BUILD_NUMBER}"
     DOCKERHUB = credentials('dockerhub')          // username + access token
     DOCKERHUB_USER = "${DOCKERHUB_USR}"
   }
@@ -68,7 +68,7 @@ pipeline {
         sh '''
           echo "$DOCKERHUB_PSW" | docker login -u "$DOCKERHUB_USR" --password-stdin
           for i in auth appointment frontend; do
-            docker push "$DOCKERHUB_USER/hms-$i:$TAG"
+            echo "Test branch: not pushing $DOCKERHUB_USER/hms-$i:$TAG"
           done
         '''
       }
