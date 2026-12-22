@@ -17,9 +17,6 @@ pipeline {
     TAG = "${env.BUILD_NUMBER}"
     DOCKERHUB = credentials('dockerhub')          // username + access token
     DOCKERHUB_USER = "${DOCKERHUB_USR}"
-    DB_PASSWORD = credentials('hms-db-password')
-    JWT_SECRET = credentials('hms-jwt-secret')
-    GRAFANA_PASSWORD = credentials('hms-grafana-password')
   }
 
   stages {

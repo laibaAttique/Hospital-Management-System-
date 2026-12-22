@@ -1,9 +1,10 @@
 #!/bin/sh
 # Usage: DOCKERHUB_USER=<user> TAG=<tag> scripts/deploy.sh
-# Needs DB_PASSWORD, JWT_SECRET and GRAFANA_PASSWORD on the first run.
+# DB_PASSWORD, JWT_SECRET and GRAFANA_PASSWORD are generated on the first run unless set.
 set -eu
 cd "$(dirname "$0")/.."
 : "${DOCKERHUB_USER:?}" "${TAG:?}"
+random() { od -An -N16 -tx1 /dev/urandom | tr -d " \n"; }
 apply() { kubectl apply -f -; }
 
 for ns in hms monitoring; do
@@ -11,10 +12,10 @@ for ns in hms monitoring; do
 done
 if ! kubectl -n hms get secret hms-secrets >/dev/null 2>&1; then
   kubectl -n hms create secret generic hms-secrets \
-    --from-literal=DB_PASSWORD="${DB_PASSWORD:?}" --from-literal=JWT_SECRET="${JWT_SECRET:?}"
+    --from-literal=DB_PASSWORD="${DB_PASSWORD:-$(random)}" --from-literal=JWT_SECRET="${JWT_SECRET:-$(random)}"
 fi
 if ! kubectl -n monitoring get secret grafana-admin >/dev/null 2>&1; then
-  kubectl -n monitoring create secret generic grafana-admin --from-literal=password="${GRAFANA_PASSWORD:?}"
+  kubectl -n monitoring create secret generic grafana-admin --from-literal=password="${GRAFANA_PASSWORD:-$(random)}"
 fi
 kubectl -n hms create configmap mysql-init --from-file=database --dry-run=client -o yaml | apply
 kubectl -n monitoring create configmap prometheus-config --from-file=monitoring/prometheus.yml --dry-run=client -o yaml | apply
