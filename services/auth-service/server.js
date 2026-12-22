@@ -5,7 +5,7 @@ require('dotenv').config();
 const db = require('./config/db');
 const metrics = require('./metrics');
 
-const app = express();
+const app = express(;
 const PORT = process.env.PORT || 5001;
 const VERSION = process.env.APP_VERSION || '1.0.0';
 
