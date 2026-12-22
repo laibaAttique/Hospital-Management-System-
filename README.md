@@ -25,7 +25,7 @@ The app runs as three services plus MySQL: `frontend` (React + nginx), `services
 | `monitoring/` | Prometheus and Grafana configuration and dashboard |
 | `loadtest/`, `scripts/` | Locust workload, deploy, cleanup, crash and rolling-update tests, EC2 setup |
 
-Jenkins needs one credential, `dockerhub` (username and access token). The database password, token
+A GitHub webhook (`http://<jenkins>:8080/github-webhook/`) starts the pipeline on every push. Jenkins needs one credential, `dockerhub` (username and access token). The database password, token
 secret and Grafana password are generated on the first deployment and kept as Kubernetes Secrets.
 
 ## 📋 Prerequisites
