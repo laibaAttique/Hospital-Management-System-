@@ -11,6 +11,23 @@ A complete full-stack web application for managing hospital appointments, built 
 - **Responsive Design**: Modern UI built with Material-UI components
 - **Protected Routes**: Client-side route protection based on authentication and user roles
 
+## DevOps pipeline (lab final)
+
+The app runs as three services plus MySQL: `frontend` (React + nginx), `services/auth-service` and
+`services/appointment-service`. The appointment service verifies every token with the auth service.
+`backend/` is the original single-service version and is kept for reference only.
+
+| Path | Purpose |
+|---|---|
+| `Jenkinsfile` | Fetch, build, unit test, images, Selenium, Kubernetes, monitoring, cleanup |
+| `docker-compose.yml` | Local and CI test stack: `docker compose up --build`, then http://localhost:3000 |
+| `k8s/` | Deployments, Services, PV/PVC and HPA |
+| `monitoring/` | Prometheus and Grafana configuration and dashboard |
+| `loadtest/`, `scripts/` | Locust workload, deploy, cleanup, crash and rolling-update tests, EC2 setup |
+
+Jenkins needs these credentials: `dockerhub` (username and access token), and the secret texts
+`hms-db-password`, `hms-jwt-secret` and `hms-grafana-password`.
+
 ## 📋 Prerequisites
 
 Before running this application, ensure you have the following installed:

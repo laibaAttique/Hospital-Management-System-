@@ -1,0 +1,9 @@
+# The namespace and the hms-secrets Secret are created by scripts/deploy.sh,
+# so that no credentials are committed to Git.
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: hms-config, namespace: hms }
+data:
+  DB_HOST: mysql
+  DB_NAME: hospital_db
+  AUTH_SERVICE_URL: http://auth-service:5001

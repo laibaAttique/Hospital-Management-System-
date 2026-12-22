@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: auth-service, namespace: hms }
+spec:
+  # replicas is left out: the HPA owns it.
+  selector: { matchLabels: { app: auth-service } }
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  template:
+    metadata:
+      labels: { app: auth-service }
+      annotations: { prometheus.io/scrape: "true", prometheus.io/port: "5001" }
+    spec:
+      containers:
+        - name: auth-service
+          image: ${DOCKERHUB_USER}/hms-auth:${TAG}
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 5001 }]
+          envFrom: [{ configMapRef: { name: hms-config } }]
+          env:
+            - { name: APP_VERSION, value: "${TAG}" }
+            - { name: DB_USER, value: root }
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: hms-secrets, key: DB_PASSWORD } }
+            - name: JWT_SECRET
+              valueFrom: { secretKeyRef: { name: hms-secrets, key: JWT_SECRET } }
+          resources:
+            requests: { cpu: 100m, memory: 64Mi }
+            limits: { cpu: 500m, memory: 192Mi }
+          readinessProbe:
+            httpGet: { path: /ready, port: 5001 }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: { path: /health, port: 5001 }
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 10
+            failureThreshold: 6   # a busy pod is slow, not dead: do not kill it under load
+          lifecycle:
+            preStop: { exec: { command: ["sleep", "5"] } }   # let endpoints update first
+---
+apiVersion: v1
+kind: Service
+metadata: { name: auth-service, namespace: hms }
+spec:
+  selector: { app: auth-service }
+  ports: [{ port: 5001 }]
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: auth-service, namespace: hms }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: auth-service }
+  minReplicas: 1
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: 60 } }
+  behavior:
+    scaleUp: { stabilizationWindowSeconds: 0 }
+    scaleDown: { stabilizationWindowSeconds: 60 }

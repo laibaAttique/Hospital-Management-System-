@@ -1,35 +1,66 @@
-version: '3.8'
-
+# Local and CI functional-test stack. Kubernetes manifests are in k8s/.
+name: hms
 services:
   db:
     image: mysql:8.0
+    command: ["--performance-schema=OFF", "--innodb-buffer-pool-size=64M"]
     environment:
       MYSQL_ROOT_PASSWORD: rootpassword
       MYSQL_DATABASE: hospital_db
-    ports:
-      - '3306:3306'
     volumes:
+      - ./database:/docker-entrypoint-initdb.d:ro
       - db_data:/var/lib/mysql
+    healthcheck:
+      # TCP, because the temporary init server only listens on the socket.
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 3s
+      retries: 40
 
-  backend:
-    build: ./backend
-    ports:
-      - '5000:5000'
+  auth-service:
+    image: ${DOCKERHUB_USER:-libaa}/hms-auth:${TAG:-local}
+    build: ./services/auth-service
+    environment: &db_env
+      DB_HOST: db
+      DB_USER: root
+      DB_PASSWORD: rootpassword
+      DB_NAME: hospital_db
+      JWT_SECRET: local-test-only
     depends_on:
-      - db
+      db: { condition: service_healthy }
+
+  appointment-service:
+    image: ${DOCKERHUB_USER:-libaa}/hms-appointment:${TAG:-local}
+    build: ./services/appointment-service
     environment:
       DB_HOST: db
       DB_USER: root
       DB_PASSWORD: rootpassword
       DB_NAME: hospital_db
-      JWT_SECRET: myjwtsecretkey
+      AUTH_SERVICE_URL: http://auth-service:5001
+    depends_on:
+      db: { condition: service_healthy }
 
   frontend:
+    image: ${DOCKERHUB_USER:-libaa}/hms-frontend:${TAG:-local}
     build: ./frontend
-    ports:
-      - '3000:3000'
+    ports: ["3000:3000"]
+    depends_on: [auth-service, appointment-service]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/health"]
+      interval: 3s
+      retries: 20
+
+  selenium-tests:
+    profiles: [test]
+    image: hms-selenium:${TAG:-local}
+    build: ./selenium-tests
+    environment:
+      BASE_URL: http://frontend:3000
+    shm_size: 512m
+    volumes:
+      - ./reports/selenium:/reports
     depends_on:
-      - backend
+      frontend: { condition: service_healthy }
 
 volumes:
   db_data:
